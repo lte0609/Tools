@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>퇴직금 계산기 - 평균임금 기준 예상 퇴직금 계산</title>
+<meta name="description" content="입사일, 퇴사일, 최근 3개월 급여만 입력하면 예상 퇴직금을 바로 계산해드립니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>📦 퇴직금 계산기</h1>
+  <p class="desc">근로자퇴직급여보장법 기준 (평균임금 × 30일 × 재직일수/365)</p>
+
+  <div class="card">
+    <div class="field-row">
+      <div>
+        <label for="hireDate">입사일</label>
+        <input type="date" id="hireDate">
+      </div>
+      <div>
+        <label for="quitDate">퇴사일</label>
+        <input type="date" id="quitDate">
+      </div>
+    </div>
+
+    <label for="salary3m">퇴직 전 최근 3개월 총 급여 (세전, 원)</label>
+    <input type="number" id="salary3m" placeholder="예: 12000000">
+    <p class="desc" style="margin-top:-10px;">기본급 + 각종 수당 + 상여금(해당분) 포함 3개월 합계</p>
+
+    <button class="btn" id="calcBtn">계산하기</button>
+
+    <div class="result-box" id="result">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub">예상 세전 퇴직금 (참고용)</div>
+      <table class="result-table">
+        <tr><th>재직일수</th><td id="rTenureDays"></td></tr>
+        <tr><th>1일 평균임금</th><td id="rAvgWage"></td></tr>
+        <tr><th>산정기간(3개월) 일수</th><td id="rBaseDays"></td></tr>
+      </table>
+      <div id="warnBox" class="note" style="display:none; background:#fef2f2; color:#991b1b;"></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>계산 기준</b><br>
+    · 계속근로기간 1년 이상인 근로자에게만 법정 퇴직금 지급 의무가 있습니다.<br>
+    · 평균임금 = 퇴직일 이전 3개월간 지급된 임금총액 ÷ 그 3개월간의 총 일수<br>
+    · 실제 지급액은 회사 규정, 상여금 산입 방식, 4대보험 공제 등에 따라 달라질 수 있어 참고용으로만 이용해주세요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+function daysBetween(a, b) { return Math.round((b - a) / (1000 * 60 * 60 * 24)); }
+
+document.getElementById('calcBtn').onclick = () => {
+  const hireVal = document.getElementById('hireDate').value;
+  const quitVal = document.getElementById('quitDate').value;
+  const salary3m = parseFloat(document.getElementById('salary3m').value);
+
+  if (!hireVal || !quitVal || !salary3m || salary3m <= 0) {
+    alert('입사일, 퇴사일, 최근 3개월 급여를 모두 입력해주세요.');
+    return;
+  }
+  const hireDate = new Date(hireVal);
+  const quitDate = new Date(quitVal);
+  if (hireDate >= quitDate) { alert('퇴사일이 입사일보다 늦어야 합니다.'); return; }
+
+  const tenureDays = daysBetween(hireDate, quitDate);
+
+  const baseStart = new Date(quitDate);
+  baseStart.setMonth(baseStart.getMonth() - 3);
+  const baseDays = daysBetween(baseStart, quitDate);
+
+  const avgWage = salary3m / baseDays;
+  const severance = avgWage * 30 * (tenureDays / 365);
+
+  document.getElementById('resultMain').textContent = won(severance);
+  document.getElementById('rTenureDays').textContent = `${tenureDays}일 (약 ${(tenureDays / 365).toFixed(1)}년)`;
+  document.getElementById('rAvgWage').textContent = won(avgWage);
+  document.getElementById('rBaseDays').textContent = `${baseDays}일`;
+
+  const warnBox = document.getElementById('warnBox');
+  if (tenureDays < 365) {
+    warnBox.style.display = 'block';
+    warnBox.textContent = '⚠️ 재직기간이 1년 미만이라 법정 퇴직금 지급 대상이 아닐 수 있습니다.';
+  } else {
+    warnBox.style.display = 'none';
+  }
+
+  document.getElementById('result').classList.add('show');
+};
+</script>
+</body>
+</html>

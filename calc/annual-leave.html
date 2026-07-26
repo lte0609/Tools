@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>연차 계산기 - 입사일 기준 연차일수 계산</title>
+<meta name="description" content="입사일만 입력하면 근로기준법 기준 올해 발생하는 연차일수를 바로 계산해드립니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>🏖️ 연차 계산기</h1>
+  <p class="desc">근로기준법 제60조 기준으로 계산합니다. (출근율 80% 이상 가정)</p>
+
+  <div class="card">
+    <label for="hireDate">입사일</label>
+    <input type="date" id="hireDate">
+
+    <label for="baseDate">기준일 (보통 오늘)</label>
+    <input type="date" id="baseDate">
+
+    <button class="btn" id="calcBtn">계산하기</button>
+
+    <div class="result-box" id="result">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub" id="resultSub"></div>
+      <table class="result-table">
+        <tr><th>근속기간</th><td id="rTenure"></td></tr>
+        <tr><th>적용 기준</th><td id="rBasis"></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>계산 기준</b><br>
+    · 입사 1년 미만: 1개월 개근 시 1일씩 발생 (최대 11일)<br>
+    · 입사 1년 이상: 기본 15일 + 3년차부터 매 2년마다 1일 가산 (최대 25일)<br>
+    · 실제 발생일수는 회사 취업규칙, 출근율, 회계연도 기준 적용 여부에 따라 달라질 수 있습니다. 참고용으로만 이용해주세요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+document.getElementById('baseDate').valueAsDate = new Date();
+
+function diffYM(start, base) {
+  let years = base.getFullYear() - start.getFullYear();
+  let months = base.getMonth() - start.getMonth();
+  let days = base.getDate() - start.getDate();
+  if (days < 0) months--;
+  if (months < 0) { years--; months += 12; }
+  return { years, months };
+}
+
+document.getElementById('calcBtn').onclick = () => {
+  const hireVal = document.getElementById('hireDate').value;
+  const baseVal = document.getElementById('baseDate').value;
+  if (!hireVal || !baseVal) { alert('입사일과 기준일을 입력해주세요.'); return; }
+
+  const hireDate = new Date(hireVal);
+  const baseDate = new Date(baseVal);
+  if (hireDate > baseDate) { alert('입사일이 기준일보다 늦을 수 없습니다.'); return; }
+
+  const { years, months } = diffYM(hireDate, baseDate);
+
+  let days, basis;
+  if (years < 1) {
+    days = Math.min(months, 11);
+    basis = `입사 1년 미만 · 개근 월 ${months}개월분`;
+  } else {
+    const bonus = Math.floor((years - 1) / 2);
+    days = Math.min(15 + bonus, 25);
+    basis = `기본 15일 + 가산 ${bonus}일 (근속 ${years}년)`;
+  }
+
+  document.getElementById('resultMain').textContent = `${days}일`;
+  document.getElementById('resultSub').textContent = '올해 기준 발생 연차일수 (참고용)';
+  document.getElementById('rTenure').textContent = `${years}년 ${months}개월`;
+  document.getElementById('rBasis').textContent = basis;
+  document.getElementById('result').classList.add('show');
+};
+</script>
+</body>
+</html>

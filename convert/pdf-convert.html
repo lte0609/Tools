@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF ↔ 이미지 변환기</title>
+<meta name="description" content="PDF를 이미지로, 여러 장의 이미지를 PDF 한 장으로 브라우저에서 바로 변환합니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>📄 PDF ↔ 이미지 변환기</h1>
+  <p class="desc">파일이 서버로 전송되지 않고 내 브라우저 안에서만 변환돼요.</p>
+
+  <div class="card">
+    <div class="radio-group">
+      <label><input type="radio" name="mode" value="pdf2img" checked><span>PDF → 이미지</span></label>
+      <label><input type="radio" name="mode" value="img2pdf"><span>이미지 → PDF</span></label>
+    </div>
+
+    <div id="pdf2imgBox">
+      <label for="pdfFile">PDF 파일 선택</label>
+      <input type="file" id="pdfFile" accept="application/pdf">
+      <button class="btn" id="pdfConvertBtn" disabled style="margin-top:10px;">이미지로 변환</button>
+      <div id="pdfPages" style="margin-top:16px; display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+
+    <div id="img2pdfBox" style="display:none;">
+      <label for="imgFiles">이미지 파일 선택 (여러 장 가능, 순서대로 페이지 생성)</label>
+      <input type="file" id="imgFiles" accept="image/png, image/jpeg" multiple>
+      <button class="btn" id="imgConvertBtn" disabled style="margin-top:10px;">PDF로 변환 & 다운로드</button>
+      <div id="imgList" class="result-sub" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div class="note">
+    대용량 PDF는 변환에 시간이 걸릴 수 있어요. 변환된 파일은 서버에 저장되지 않습니다.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// 모드 전환
+document.querySelectorAll('input[name="mode"]').forEach(r => {
+  r.onchange = () => {
+    const isPdf2img = document.querySelector('input[name="mode"]:checked').value === 'pdf2img';
+    document.getElementById('pdf2imgBox').style.display = isPdf2img ? 'block' : 'none';
+    document.getElementById('img2pdfBox').style.display = isPdf2img ? 'none' : 'block';
+  };
+});
+
+// PDF -> 이미지
+let pdfFileData = null;
+document.getElementById('pdfFile').onchange = (e) => {
+  pdfFileData = e.target.files[0];
+  document.getElementById('pdfConvertBtn').disabled = !pdfFileData;
+};
+
+document.getElementById('pdfConvertBtn').onclick = async () => {
+  if (!pdfFileData) return;
+  const btn = document.getElementById('pdfConvertBtn');
+  btn.disabled = true; btn.textContent = '변환 중...';
+  const container = document.getElementById('pdfPages');
+  container.innerHTML = '';
+
+  try {
+    const arrayBuffer = await pdfFileData.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+      const url = canvas.toDataURL('image/png');
+      const div = document.createElement('div');
+      div.innerHTML = `
+        <img src="${url}" style="max-width:100%; border-radius:8px; border:1px solid var(--border);">
+        <a class="btn" style="display:block; text-align:center; text-decoration:none; margin-top:6px;" href="${url}" download="page-${i}.png">${i}페이지 다운로드</a>
+      `;
+      container.appendChild(div);
+    }
+  } catch (err) {
+    alert('PDF를 읽는 중 오류가 발생했습니다: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '이미지로 변환';
+  }
+};
+
+// 이미지 -> PDF
+let imgFilesData = [];
+document.getElementById('imgFiles').onchange = (e) => {
+  imgFilesData = Array.from(e.target.files);
+  document.getElementById('imgConvertBtn').disabled = imgFilesData.length === 0;
+  document.getElementById('imgList').textContent = imgFilesData.map(f => f.name).join(', ');
+};
+
+function readAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function loadImageEl(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+document.getElementById('imgConvertBtn').onclick = async () => {
+  if (imgFilesData.length === 0) return;
+  const btn = document.getElementById('imgConvertBtn');
+  btn.disabled = true; btn.textContent = '변환 중...';
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    for (let i = 0; i < imgFilesData.length; i++) {
+      const file = imgFilesData[i];
+      const dataUrl = await readAsDataURL(file);
+      const img = await loadImageEl(dataUrl);
+      const format = file.type === 'image/png' ? 'PNG' : 'JPEG';
+
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      let w = pageW, h = (img.height / img.width) * pageW;
+      if (h > pageH) { h = pageH; w = (img.width / img.height) * pageH; }
+
+      if (i > 0) doc.addPage();
+      doc.addImage(dataUrl, format, (pageW - w) / 2, (pageH - h) / 2, w, h);
+    }
+    doc.save('converted.pdf');
+  } catch (err) {
+    alert('변환 중 오류가 발생했습니다: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'PDF로 변환 & 다운로드';
+  }
+};
+</script>
+</body>
+</html>

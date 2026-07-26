@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이미지 변환기 - PNG ↔ JPG 무료 변환</title>
+<meta name="description" content="이미지를 서버에 올리지 않고 브라우저에서 바로 PNG, JPG로 변환합니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>🖼️ 이미지 변환기</h1>
+  <p class="desc">파일이 서버로 전송되지 않고 내 브라우저 안에서만 변환돼요.</p>
+
+  <div class="card">
+    <label for="fileInput">이미지 선택 (PNG, JPG, WEBP)</label>
+    <input type="file" id="fileInput" accept="image/png, image/jpeg, image/webp">
+
+    <label>변환할 형식</label>
+    <div class="radio-group">
+      <label><input type="radio" name="fmt" value="jpeg" checked><span>JPG</span></label>
+      <label><input type="radio" name="fmt" value="png"><span>PNG</span></label>
+      <label><input type="radio" name="fmt" value="webp"><span>WEBP</span></label>
+    </div>
+
+    <div id="qualityWrap">
+      <label for="quality">화질 (JPG/WEBP만 적용) — <span id="qVal">85</span>%</label>
+      <input type="range" id="quality" min="10" max="100" value="85">
+    </div>
+
+    <button class="btn" id="convertBtn" disabled>변환하기</button>
+
+    <div class="result-box" id="result">
+      <img id="preview" style="max-width:100%; border-radius:8px; margin-bottom:12px;">
+      <div class="result-sub" id="sizeInfo"></div>
+      <a id="downloadLink" class="btn" style="display:block; text-align:center; text-decoration:none; margin-top:10px;" download>다운로드</a>
+    </div>
+  </div>
+
+  <div class="note">
+    변환된 파일은 서버에 저장되지 않으며, 페이지를 떠나면 사라집니다. 개인정보가 담긴 사진도 안심하고 변환하실 수 있어요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+const fileInput = document.getElementById('fileInput');
+const convertBtn = document.getElementById('convertBtn');
+const quality = document.getElementById('quality');
+const qVal = document.getElementById('qVal');
+let loadedImage = null;
+let originalSize = 0;
+
+quality.oninput = () => qVal.textContent = quality.value;
+
+fileInput.onchange = () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  originalSize = file.size;
+  const img = new Image();
+  img.onload = () => { loadedImage = img; convertBtn.disabled = false; };
+  img.src = URL.createObjectURL(file);
+};
+
+convertBtn.onclick = () => {
+  if (!loadedImage) return;
+  const fmt = document.querySelector('input[name="fmt"]:checked').value;
+  const mime = fmt === 'jpeg' ? 'image/jpeg' : fmt === 'webp' ? 'image/webp' : 'image/png';
+  const ext = fmt === 'jpeg' ? 'jpg' : fmt;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = loadedImage.naturalWidth;
+  canvas.height = loadedImage.naturalHeight;
+  const ctx = canvas.getContext('2d');
+  if (fmt === 'jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.drawImage(loadedImage, 0, 0);
+
+  const q = quality.value / 100;
+  canvas.toBlob((blob) => {
+    const url = URL.createObjectURL(blob);
+    document.getElementById('preview').src = url;
+    document.getElementById('sizeInfo').textContent =
+      `${(originalSize / 1024).toFixed(0)}KB → ${(blob.size / 1024).toFixed(0)}KB`;
+    const link = document.getElementById('downloadLink');
+    link.href = url;
+    link.download = `converted.${ext}`;
+    document.getElementById('result').classList.add('show');
+  }, mime, q);
+};
+</script>
+</body>
+</html>
