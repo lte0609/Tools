@@ -10,7 +10,7 @@
 <body>
 
 <header class="site-header">
-  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="logo" href="../index.html">🧮 Tools</a>
   <a class="back" href="../index.html">← 전체 도구</a>
 </header>
 
@@ -19,11 +19,19 @@
   <p class="desc">2023년 시행된 '만 나이 통일법' 기준으로 계산합니다.</p>
 
   <div class="card">
-    <label for="birthDate">생년월일</label>
-    <input type="date" id="birthDate">
+    <label for="birthDate_text">생년월일</label>
+    <div class="date-input-group">
+      <input type="text" id="birthDate_text" class="date-text" inputmode="numeric" placeholder="YYYY.MM.DD" autocomplete="off">
+      <input type="date" id="birthDate" class="date-hidden-native" tabindex="-1">
+      <button type="button" class="date-icon-btn" aria-label="달력 열기">📅</button>
+    </div>
 
-    <label for="baseDate">기준일 (보통 오늘)</label>
-    <input type="date" id="baseDate">
+    <label for="baseDate_text">기준일 (보통 오늘)</label>
+    <div class="date-input-group">
+      <input type="text" id="baseDate_text" class="date-text" inputmode="numeric" placeholder="YYYY.MM.DD" autocomplete="off">
+      <input type="date" id="baseDate" class="date-hidden-native" tabindex="-1">
+      <button type="button" class="date-icon-btn" aria-label="달력 열기">📅</button>
+    </div>
 
     <button class="btn" id="calcBtn">계산하기</button>
 
@@ -44,8 +52,9 @@
 </div>
 
 <script src="../shared/feedback.js"></script>
+<script src="../shared/date-input.js"></script>
 <script>
-document.getElementById('baseDate').valueAsDate = new Date();
+window.addEventListener('DOMContentLoaded', () => DateInputUtil.setValue('baseDate', new Date()));
 
 document.getElementById('calcBtn').onclick = () => {
   const birthVal = document.getElementById('birthDate').value;

@@ -10,7 +10,7 @@
 <body>
 
 <header class="site-header">
-  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="logo" href="../index.html">🧮 Tools</a>
   <a class="back" href="../index.html">← 전체 도구</a>
 </header>
 
@@ -21,12 +21,20 @@
   <div class="card">
     <div class="field-row">
       <div>
-        <label for="hireDate">입사일</label>
-        <input type="date" id="hireDate">
+        <label for="hireDate_text">입사일</label>
+        <div class="date-input-group">
+          <input type="text" id="hireDate_text" class="date-text" inputmode="numeric" placeholder="YYYY.MM.DD" autocomplete="off">
+          <input type="date" id="hireDate" class="date-hidden-native" tabindex="-1">
+          <button type="button" class="date-icon-btn" aria-label="달력 열기">📅</button>
+        </div>
       </div>
       <div>
-        <label for="quitDate">퇴사일</label>
-        <input type="date" id="quitDate">
+        <label for="quitDate_text">퇴사일</label>
+        <div class="date-input-group">
+          <input type="text" id="quitDate_text" class="date-text" inputmode="numeric" placeholder="YYYY.MM.DD" autocomplete="off">
+          <input type="date" id="quitDate" class="date-hidden-native" tabindex="-1">
+          <button type="button" class="date-icon-btn" aria-label="달력 열기">📅</button>
+        </div>
       </div>
     </div>
 
@@ -57,6 +65,7 @@
 </div>
 
 <script src="../shared/feedback.js"></script>
+<script src="../shared/date-input.js"></script>
 <script>
 function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
 function daysBetween(a, b) { return Math.round((b - a) / (1000 * 60 * 60 * 24)); }
