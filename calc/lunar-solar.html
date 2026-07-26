@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>음력 양력 변환기 - 무료 만세력 계산</title>
+<meta name="description" content="양력을 음력으로, 음력을 양력으로 정확하게 변환합니다. 윤달도 지원합니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>🌙 음력 ↔ 양력 변환기</h1>
+  <p class="desc">한국천문연구원(KARI) 기준 알고리즘으로 계산합니다.</p>
+
+  <div class="card">
+    <div class="radio-group">
+      <label><input type="radio" name="mode" value="s2l" checked><span>양력 → 음력</span></label>
+      <label><input type="radio" name="mode" value="l2s"><span>음력 → 양력</span></label>
+    </div>
+
+    <div id="s2lBox">
+      <label for="solarDate">양력 날짜</label>
+      <input type="date" id="solarDate">
+    </div>
+
+    <div id="l2sBox" style="display:none;">
+      <div class="field-row">
+        <div>
+          <label for="lYear">음력 연도</label>
+          <input type="number" id="lYear" placeholder="예: 1990">
+        </div>
+        <div>
+          <label for="lMonth">음력 월</label>
+          <input type="number" id="lMonth" min="1" max="12" placeholder="예: 5">
+        </div>
+        <div>
+          <label for="lDay">음력 일</label>
+          <input type="number" id="lDay" min="1" max="30" placeholder="예: 15">
+        </div>
+      </div>
+      <label><input type="checkbox" id="isLeap" style="width:auto; display:inline-block; margin-right:6px;">윤달입니다</label>
+    </div>
+
+    <button class="btn" id="calcBtn" style="margin-top:14px;">변환하기</button>
+
+    <div class="result-box" id="result">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub" id="resultSub"></div>
+    </div>
+    <div id="errorBox" class="note" style="display:none; background:#fef2f2; color:#991b1b;"></div>
+  </div>
+
+  <div class="note">
+    지원 범위는 대략 서기 100년~2050년입니다. 이 범위를 벗어나면 오류 메시지가 표시돼요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/korean-lunar-calendar/dist/korean-lunar-calendar.min.js"></script>
+<script>
+document.getElementById('solarDate').valueAsDate = new Date();
+
+document.querySelectorAll('input[name="mode"]').forEach(r => {
+  r.onchange = () => {
+    const isS2L = document.querySelector('input[name="mode"]:checked').value === 's2l';
+    document.getElementById('s2lBox').style.display = isS2L ? 'block' : 'none';
+    document.getElementById('l2sBox').style.display = isS2L ? 'none' : 'block';
+  };
+});
+
+document.getElementById('calcBtn').onclick = () => {
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  const cal = new KoreanLunarCalendar();
+  const result = document.getElementById('result');
+  const errorBox = document.getElementById('errorBox');
+  result.classList.remove('show');
+  errorBox.style.display = 'none';
+
+  if (mode === 's2l') {
+    const val = document.getElementById('solarDate').value;
+    if (!val) { alert('양력 날짜를 입력해주세요.'); return; }
+    const [y, m, d] = val.split('-').map(Number);
+    const ok = cal.setSolarDate(y, m, d);
+    if (!ok) {
+      errorBox.textContent = '입력하신 날짜를 변환할 수 없습니다. 지원 범위(서기 100~2050년)를 확인해주세요.';
+      errorBox.style.display = 'block';
+      return;
+    }
+    const lunar = cal.getLunarCalendar();
+    document.getElementById('resultMain').textContent =
+      `음력 ${lunar.year}년 ${lunar.month}월 ${lunar.day}일${lunar.intercalation ? ' (윤달)' : ''}`;
+    document.getElementById('resultSub').textContent = `양력 ${y}년 ${m}월 ${d}일 기준`;
+  } else {
+    const y = parseInt(document.getElementById('lYear').value, 10);
+    const m = parseInt(document.getElementById('lMonth').value, 10);
+    const d = parseInt(document.getElementById('lDay').value, 10);
+    const isLeap = document.getElementById('isLeap').checked;
+    if (!y || !m || !d) { alert('음력 연/월/일을 모두 입력해주세요.'); return; }
+    const ok = cal.setLunarDate(y, m, d, isLeap);
+    if (!ok) {
+      errorBox.textContent = '입력하신 음력 날짜를 변환할 수 없습니다. 윤달 여부나 날짜 범위를 확인해주세요.';
+      errorBox.style.display = 'block';
+      return;
+    }
+    const solar = cal.getSolarCalendar();
+    document.getElementById('resultMain').textContent = `양력 ${solar.year}년 ${solar.month}월 ${solar.day}일`;
+    document.getElementById('resultSub').textContent = `음력 ${y}년 ${m}월 ${d}일${isLeap ? '(윤달)' : ''} 기준`;
+  }
+  result.classList.add('show');
+};
+</script>
+</body>
+</html>

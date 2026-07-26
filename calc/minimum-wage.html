@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026년 최저임금 계산기 - 시급/월급 환산 및 위반 여부 확인</title>
+<meta name="description" content="2026년 최저임금 10,320원 기준으로 내 시급/월급이 최저임금 이상인지 바로 확인하고, 시급-월급을 환산합니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>💵 2026년 최저임금 계산기</h1>
+  <p class="desc">2026년 최저시급은 <b>10,320원</b>이에요 (2025년 대비 +290원, 2.9%↑).</p>
+
+  <div class="card">
+    <table class="result-table">
+      <tr><th>시급</th><td>10,320원</td></tr>
+      <tr><th>일급 (8시간 기준)</th><td>82,560원</td></tr>
+      <tr><th>주급 (40시간+주휴수당)</th><td>412,800원</td></tr>
+      <tr><th>월급 (209시간 기준)</th><td>2,156,880원</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="radio-group">
+      <label><input type="radio" name="mode" value="hourly" checked><span>내 시급 확인</span></label>
+      <label><input type="radio" name="mode" value="monthly"><span>내 월급 확인</span></label>
+    </div>
+
+    <div id="hourlyBox">
+      <label for="myHourly">내 시급 (원)</label>
+      <input type="number" id="myHourly" placeholder="예: 10500">
+    </div>
+
+    <div id="monthlyBox" style="display:none;">
+      <label for="myMonthly">내 월급 (세전, 원)</label>
+      <input type="number" id="myMonthly" placeholder="예: 2200000">
+      <label for="weeklyHours">주 소정근로시간</label>
+      <input type="number" id="weeklyHours" value="40" placeholder="예: 40">
+    </div>
+
+    <button class="btn" id="calcBtn">확인하기</button>
+
+    <div class="result-box" id="result">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub" id="resultSub"></div>
+      <table class="result-table" id="detailTable"></table>
+    </div>
+  </div>
+
+  <div class="note">
+    · 월급 환산은 "(주 소정근로시간 + 주휴시간) × 4.345주" 방식(고용노동부 표준 산정 방식)을 사용합니다.<br>
+    · 주 15시간 미만 근무자는 주휴수당 지급 대상이 아닙니다.<br>
+    · 최저임금에는 상여금, 복리후생비 등 일부 산입되는 항목이 있어 실제 위반 여부는 급여명세서를 기준으로 정확히 따져야 합니다. 참고용으로만 이용해주세요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+const MIN_WAGE_2026 = 10320;
+
+document.querySelectorAll('input[name="mode"]').forEach(r => {
+  r.onchange = () => {
+    const isHourly = document.querySelector('input[name="mode"]:checked').value === 'hourly';
+    document.getElementById('hourlyBox').style.display = isHourly ? 'block' : 'none';
+    document.getElementById('monthlyBox').style.display = isHourly ? 'none' : 'block';
+  };
+});
+
+function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+
+document.getElementById('calcBtn').onclick = () => {
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  const result = document.getElementById('result');
+  const main = document.getElementById('resultMain');
+  const sub = document.getElementById('resultSub');
+  const table = document.getElementById('detailTable');
+
+  if (mode === 'hourly') {
+    const wage = parseFloat(document.getElementById('myHourly').value);
+    if (!wage || wage <= 0) { alert('시급을 입력해주세요.'); return; }
+    const isOk = wage >= MIN_WAGE_2026;
+    main.textContent = isOk ? '✅ 최저임금 이상입니다' : '⚠️ 최저임금 미만입니다';
+    main.style.color = isOk ? '#16a34a' : '#dc2626';
+    sub.textContent = `내 시급 ${won(wage)} vs 2026년 최저시급 ${won(MIN_WAGE_2026)}`;
+    table.innerHTML = `
+      <tr><th>환산 월급 (209시간)</th><td>${won(wage * 209)}</td></tr>
+    `;
+  } else {
+    const monthly = parseFloat(document.getElementById('myMonthly').value);
+    const weeklyHours = parseFloat(document.getElementById('weeklyHours').value) || 40;
+    if (!monthly || monthly <= 0) { alert('월급을 입력해주세요.'); return; }
+
+    const weeklyHolidayHours = weeklyHours >= 15 ? (weeklyHours / 40) * 8 : 0;
+    const monthlyHours = (weeklyHours + weeklyHolidayHours) * 4.345;
+    const hourlyEquivalent = monthly / monthlyHours;
+    const isOk = hourlyEquivalent >= MIN_WAGE_2026;
+
+    main.textContent = isOk ? '✅ 최저임금 이상입니다' : '⚠️ 최저임금 미만일 수 있습니다';
+    main.style.color = isOk ? '#16a34a' : '#dc2626';
+    sub.textContent = `환산 시급 ${won(hourlyEquivalent)} vs 2026년 최저시급 ${won(MIN_WAGE_2026)}`;
+    table.innerHTML = `
+      <tr><th>월 환산 근로시간</th><td>${monthlyHours.toFixed(1)}시간</td></tr>
+      <tr><th>주휴시간 (주)</th><td>${weeklyHolidayHours.toFixed(1)}시간</td></tr>
+    `;
+  }
+  result.classList.add('show');
+};
+</script>
+</body>
+</html>
