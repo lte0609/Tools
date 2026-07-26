@@ -6,9 +6,9 @@
   3) Account > General에서 Public Key 확인
   4) 아래 3개 값 채우기
 */
-const EMAILJS_PUBLIC_KEY = "YOUR_PUBLIC_KEY";
-const EMAILJS_SERVICE_ID = "YOUR_SERVICE_ID";
-const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID";
+const EMAILJS_PUBLIC_KEY = "5l5dt6-rSdylBdvUl";
+const EMAILJS_SERVICE_ID = "service_yjmw9in";
+const EMAILJS_TEMPLATE_ID = "template_ucr94ik";
 
 (function () {
   const btn = document.createElement("button");

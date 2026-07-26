@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR코드 생성기 - 무료 온라인 QR코드 만들기</title>
+<meta name="description" content="URL, 텍스트, 와이파이 정보 등을 입력하면 바로 QR코드를 만들고 이미지로 다운로드할 수 있어요.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>📱 QR코드 생성기</h1>
+  <p class="desc">서버 전송 없이 브라우저에서 바로 QR코드가 만들어져요.</p>
+
+  <div class="card">
+    <label for="qrText">QR코드에 담을 내용 (URL, 텍스트 등)</label>
+    <textarea id="qrText" rows="3" placeholder="예: https://example.com"></textarea>
+
+    <label for="qrSize">크기 (px)</label>
+    <input type="number" id="qrSize" value="300" min="100" max="1000">
+
+    <button class="btn" id="generateBtn">QR코드 생성</button>
+
+    <div class="result-box" id="result" style="text-align:center;">
+      <canvas id="qrCanvas" style="max-width:100%; border-radius:8px;"></canvas>
+      <a id="downloadLink" class="btn" style="display:block; text-decoration:none; margin-top:12px;" download="qrcode.png">이미지 다운로드</a>
+    </div>
+  </div>
+
+  <div class="note">
+    입력한 내용이 서버로 전송되지 않고 브라우저 안에서만 QR코드로 변환돼요. 개인정보(와이파이 비밀번호 등)도 안심하고 만드실 수 있어요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+<script>
+document.getElementById('generateBtn').onclick = () => {
+  const text = document.getElementById('qrText').value.trim();
+  const size = parseInt(document.getElementById('qrSize').value, 10) || 300;
+  if (!text) { alert('QR코드에 담을 내용을 입력해주세요.'); return; }
+
+  const canvas = document.getElementById('qrCanvas');
+  QRCode.toCanvas(canvas, text, { width: size, margin: 2 }, (err) => {
+    if (err) { alert('QR코드 생성 중 오류가 발생했습니다: ' + err.message); return; }
+    document.getElementById('downloadLink').href = canvas.toDataURL('image/png');
+    document.getElementById('result').classList.add('show');
+  });
+};
+</script>
+</body>
+</html>

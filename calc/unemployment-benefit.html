@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026년 실업급여(구직급여) 계산기</title>
+<meta name="description" content="2026년 기준 상한액·하한액을 반영해 예상 구직급여 총액을 계산해드립니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>🧳 2026년 구직급여(실업급여) 계산기</h1>
+  <p class="desc"><b>⚠️ 2026년 기준 금액입니다.</b> 상한액 68,100원 / 하한액 66,048원 (1일 기준)</p>
+
+  <div class="card">
+    <label for="avgWage">퇴직 전 평균임금 (1일, 원)</label>
+    <input type="number" id="avgWage" placeholder="예: 100000">
+    <p class="desc" style="margin-top:-10px;">퇴직 전 3개월 임금총액 ÷ 그 기간 총 일수</p>
+
+    <label for="insuredYears">고용보험 가입기간</label>
+    <select id="insuredYears">
+      <option value="0.5">1년 미만</option>
+      <option value="2">1년 이상 ~ 3년 미만</option>
+      <option value="4">3년 이상 ~ 5년 미만</option>
+      <option value="7">5년 이상 ~ 10년 미만</option>
+      <option value="10">10년 이상</option>
+    </select>
+
+    <label><input type="checkbox" id="over50" style="width:auto; display:inline-block; margin-right:6px;">만 50세 이상 또는 장애인이에요</label>
+
+    <button class="btn" id="calcBtn" style="margin-top:14px;">계산하기</button>
+
+    <div class="result-box" id="result">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub" id="resultSub"></div>
+      <table class="result-table">
+        <tr><th>1일 구직급여액</th><td id="rDaily"></td></tr>
+        <tr><th>소정급여일수</th><td id="rDays"></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="note">
+    · 1일 구직급여액 = 평균임금의 60% (2026년 상한 68,100원, 하한 66,048원 적용)<br>
+    · 소정급여일수는 이직 당시 연령과 고용보험 가입기간에 따라 120~270일이에요.<br>
+    · 실제 수급 여부는 비자발적 이직, 구직활동 등 별도 요건을 충족해야 하며, 정확한 금액은 고용센터/고용보험 홈페이지에서 확인해주세요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+
+const UPPER = 68100;
+const LOWER = 66048;
+
+// [1년미만,1~3년,3~5년,5~10년,10년이상] 순서, under50/over50
+const DAYS_TABLE = {
+  under50: [120, 150, 180, 210, 240],
+  over50: [120, 180, 210, 240, 270]
+};
+
+document.getElementById('calcBtn').onclick = () => {
+  const avgWage = parseFloat(document.getElementById('avgWage').value);
+  if (!avgWage || avgWage <= 0) { alert('평균임금을 입력해주세요.'); return; }
+
+  const bracketIndex = ['0.5', '2', '4', '7', '10'].indexOf(document.getElementById('insuredYears').value);
+  const over50 = document.getElementById('over50').checked;
+  const days = (over50 ? DAYS_TABLE.over50 : DAYS_TABLE.under50)[bracketIndex];
+
+  let daily = avgWage * 0.6;
+  daily = Math.max(LOWER, Math.min(UPPER, daily));
+
+  const total = daily * days;
+
+  document.getElementById('resultMain').textContent = won(total);
+  document.getElementById('resultSub').textContent = '예상 총 수급액 (참고용)';
+  document.getElementById('rDaily').textContent = won(daily);
+  document.getElementById('rDays').textContent = `${days}일`;
+  document.getElementById('result').classList.add('show');
+};
+</script>
+</body>
+</html>

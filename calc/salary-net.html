@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026년 연봉 실수령액 계산기</title>
+<meta name="description" content="연봉만 입력하면 4대보험과 소득세를 제외한 예상 월 실수령액을 계산해드립니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>💼 2026년 연봉 실수령액 계산기</h1>
+  <p class="desc">2026년 4대보험 요율 기준 <b>근사치</b>예요. 정확한 금액은 회사 급여명세서/홈택스를 확인해주세요.</p>
+
+  <div class="card">
+    <label for="annualSalary">연봉 (세전, 원)</label>
+    <input type="number" id="annualSalary" placeholder="예: 45000000">
+
+    <label for="nonTaxable">월 비과세액 (원)</label>
+    <input type="number" id="nonTaxable" value="200000">
+    <p class="desc" style="margin-top:-10px;">식대 비과세 한도 등, 모르면 기본값(20만원) 유지</p>
+
+    <label for="dependents">부양가족 수 (본인 포함)</label>
+    <input type="number" id="dependents" value="1" min="1">
+
+    <button class="btn" id="calcBtn">계산하기</button>
+
+    <div class="result-box" id="result">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub">예상 월 실수령액</div>
+      <table class="result-table">
+        <tr><th>국민연금</th><td id="rNp"></td></tr>
+        <tr><th>건강보험</th><td id="rHi"></td></tr>
+        <tr><th>장기요양보험</th><td id="rLtc"></td></tr>
+        <tr><th>고용보험</th><td id="rEi"></td></tr>
+        <tr><th>소득세+지방소득세</th><td id="rTax"></td></tr>
+        <tr><th>공제 합계</th><td id="rTotalDeduct"></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="note">
+    · 2026년 4대보험 요율(근로자 부담분): 국민연금 4.75%, 건강보험 3.595%, 장기요양보험(건강보험료의 13.14%), 고용보험 0.9%<br>
+    · 소득세는 근로소득공제·인적공제·근로소득세액공제를 반영한 근사 계산이며, 신용카드공제 등 개인별 공제 항목은 반영되지 않았습니다.<br>
+    · 국민연금은 기준소득월액 상한선이 있어 고소득자는 실제 공제액이 이보다 적을 수 있어요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+
+function calcIncomeDeduction(grossAnnual) {
+  if (grossAnnual <= 5000000) return grossAnnual * 0.7;
+  if (grossAnnual <= 15000000) return 3500000 + (grossAnnual - 5000000) * 0.4;
+  if (grossAnnual <= 45000000) return 7500000 + (grossAnnual - 15000000) * 0.15;
+  if (grossAnnual <= 100000000) return 12000000 + (grossAnnual - 45000000) * 0.05;
+  return 14750000 + (grossAnnual - 100000000) * 0.02;
+}
+
+function calcTaxByBracket(base) {
+  if (base <= 14000000) return base * 0.06;
+  if (base <= 50000000) return base * 0.15 - 1260000;
+  if (base <= 88000000) return base * 0.24 - 5760000;
+  if (base <= 150000000) return base * 0.35 - 15440000;
+  if (base <= 300000000) return base * 0.38 - 19940000;
+  if (base <= 500000000) return base * 0.40 - 25940000;
+  if (base <= 1000000000) return base * 0.42 - 35940000;
+  return base * 0.45 - 65940000;
+}
+
+document.getElementById('calcBtn').onclick = () => {
+  const annualSalary = parseFloat(document.getElementById('annualSalary').value);
+  const nonTaxableMonthly = parseFloat(document.getElementById('nonTaxable').value) || 0;
+  const dependents = parseInt(document.getElementById('dependents').value, 10) || 1;
+
+  if (!annualSalary || annualSalary <= 0) { alert('연봉을 입력해주세요.'); return; }
+
+  const nonTaxableAnnual = nonTaxableMonthly * 12;
+  const taxableAnnual = Math.max(0, annualSalary - nonTaxableAnnual);
+  const taxableMonthly = taxableAnnual / 12;
+
+  // 4대보험 (월 기준, 과세 대상 급여 기준으로 근사 적용)
+  const npMonthly = taxableMonthly * 0.0475;
+  const hiMonthly = taxableMonthly * 0.03595;
+  const ltcMonthly = hiMonthly * 0.1314;
+  const eiMonthly = taxableMonthly * 0.009;
+  const insuranceAnnual = (npMonthly + hiMonthly + ltcMonthly + eiMonthly) * 12;
+
+  // 소득세 근사 계산
+  const incomeDeduction = calcIncomeDeduction(taxableAnnual);
+  const earnedIncomeAmount = Math.max(0, taxableAnnual - incomeDeduction);
+  const personalDeduction = dependents * 1500000;
+  const taxBase = Math.max(0, earnedIncomeAmount - personalDeduction - insuranceAnnual);
+
+  let calculatedTax = calcTaxByBracket(taxBase);
+
+  // 근로소득세액공제 근사
+  let earnedIncomeTaxCredit;
+  if (calculatedTax <= 1300000) earnedIncomeTaxCredit = calculatedTax * 0.55;
+  else earnedIncomeTaxCredit = 1300000 * 0.55 + (calculatedTax - 1300000) * 0.30;
+  const creditLimit = taxableAnnual <= 70000000 ? 660000 : 500000;
+  earnedIncomeTaxCredit = Math.min(earnedIncomeTaxCredit, creditLimit);
+
+  const decidedTax = Math.max(0, calculatedTax - earnedIncomeTaxCredit);
+  const localTax = decidedTax * 0.1;
+  const taxAnnual = decidedTax + localTax;
+  const taxMonthly = taxAnnual / 12;
+
+  const totalDeductMonthly = npMonthly + hiMonthly + ltcMonthly + eiMonthly + taxMonthly;
+  const netMonthly = (annualSalary / 12) - totalDeductMonthly;
+
+  document.getElementById('resultMain').textContent = won(netMonthly);
+  document.getElementById('rNp').textContent = won(npMonthly);
+  document.getElementById('rHi').textContent = won(hiMonthly);
+  document.getElementById('rLtc').textContent = won(ltcMonthly);
+  document.getElementById('rEi').textContent = won(eiMonthly);
+  document.getElementById('rTax').textContent = won(taxMonthly);
+  document.getElementById('rTotalDeduct').textContent = won(totalDeductMonthly);
+  document.getElementById('result').classList.add('show');
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이미지 워터마크 추가기 - 무료 온라인 도구</title>
+<meta name="description" content="이미지에 텍스트 워터마크를 넣어 다운로드합니다. 서버 업로드 없이 브라우저에서 처리돼요.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>💧 이미지 워터마크 추가기</h1>
+  <p class="desc">파일이 서버로 전송되지 않고 내 브라우저 안에서만 처리돼요.</p>
+
+  <div class="card">
+    <label for="fileInput">이미지 선택</label>
+    <input type="file" id="fileInput" accept="image/png, image/jpeg, image/webp">
+
+    <label for="wmText">워터마크 텍스트</label>
+    <input type="text" id="wmText" placeholder="예: © 내 이름 2026">
+
+    <label for="wmPosition">위치</label>
+    <select id="wmPosition">
+      <option value="br">오른쪽 아래</option>
+      <option value="bl">왼쪽 아래</option>
+      <option value="tr">오른쪽 위</option>
+      <option value="tl">왼쪽 위</option>
+      <option value="center">가운데</option>
+      <option value="tile">전체 반복</option>
+    </select>
+
+    <label for="wmOpacity">투명도 — <span id="opacityVal">50</span>%</label>
+    <input type="range" id="wmOpacity" min="10" max="100" value="50">
+
+    <label for="wmSize">글자 크기 (px)</label>
+    <input type="number" id="wmSize" value="32">
+
+    <button class="btn" id="applyBtn" disabled>워터마크 적용</button>
+
+    <div class="result-box" id="result">
+      <img id="preview" style="max-width:100%; border-radius:8px; margin-bottom:12px;">
+      <a id="downloadLink" class="btn" style="display:block; text-align:center; text-decoration:none; margin-top:10px;" download="watermarked.png">다운로드</a>
+    </div>
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+let loadedImage = null;
+document.getElementById('wmOpacity').oninput = (e) => document.getElementById('opacityVal').textContent = e.target.value;
+
+document.getElementById('fileInput').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => { loadedImage = img; document.getElementById('applyBtn').disabled = false; };
+  img.src = URL.createObjectURL(file);
+};
+
+document.getElementById('applyBtn').onclick = () => {
+  if (!loadedImage) return;
+  const text = document.getElementById('wmText').value.trim();
+  if (!text) { alert('워터마크 텍스트를 입력해주세요.'); return; }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = loadedImage.naturalWidth;
+  canvas.height = loadedImage.naturalHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(loadedImage, 0, 0);
+
+  const opacity = document.getElementById('wmOpacity').value / 100;
+  const fontSize = parseInt(document.getElementById('wmSize').value, 10) || 32;
+  const position = document.getElementById('wmPosition').value;
+
+  ctx.font = `bold ${fontSize}px sans-serif`;
+  ctx.fillStyle = `rgba(255,255,255,${opacity})`;
+  ctx.strokeStyle = `rgba(0,0,0,${opacity * 0.6})`;
+  ctx.lineWidth = Math.max(1, fontSize / 16);
+  const metrics = ctx.measureText(text);
+  const textW = metrics.width;
+  const pad = fontSize;
+
+  function draw(x, y) {
+    ctx.strokeText(text, x, y);
+    ctx.fillText(text, x, y);
+  }
+
+  if (position === 'tile') {
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const stepX = textW + pad * 2;
+    const stepY = fontSize * 3;
+    for (let y = fontSize; y < canvas.height + stepY; y += stepY) {
+      for (let x = -stepX; x < canvas.width + stepX; x += stepX) {
+        draw(x, y);
+      }
+    }
+  } else {
+    let x, y;
+    ctx.textBaseline = 'alphabetic';
+    if (position === 'br') { ctx.textAlign = 'right'; x = canvas.width - pad; y = canvas.height - pad; }
+    else if (position === 'bl') { ctx.textAlign = 'left'; x = pad; y = canvas.height - pad; }
+    else if (position === 'tr') { ctx.textAlign = 'right'; x = canvas.width - pad; y = pad + fontSize; }
+    else if (position === 'tl') { ctx.textAlign = 'left'; x = pad; y = pad + fontSize; }
+    else { ctx.textAlign = 'center'; x = canvas.width / 2; y = canvas.height / 2; }
+    draw(x, y);
+  }
+
+  const url = canvas.toDataURL('image/png');
+  document.getElementById('preview').src = url;
+  document.getElementById('downloadLink').href = url;
+  document.getElementById('result').classList.add('show');
+};
+</script>
+</body>
+</html>

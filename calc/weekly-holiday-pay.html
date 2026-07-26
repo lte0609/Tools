@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>주휴수당 계산기 - 알바 근로기준법 기준</title>
+<meta name="description" content="시급과 주 근무시간만 입력하면 주휴수당을 바로 계산해드립니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>🗓️ 주휴수당 계산기</h1>
+  <p class="desc">근로기준법 기준, 주 15시간 이상 근무 + 소정근로일 개근 시 지급돼요.</p>
+
+  <div class="card">
+    <label for="wage">시급 (원)</label>
+    <input type="number" id="wage" placeholder="예: 10320">
+
+    <label for="hours">1주 소정근로시간</label>
+    <input type="number" id="hours" placeholder="예: 20">
+
+    <label><input type="checkbox" id="perfect" checked style="width:auto; display:inline-block; margin-right:6px;">소정근로일 개근했어요</label>
+
+    <button class="btn" id="calcBtn" style="margin-top:14px;">계산하기</button>
+
+    <div class="result-box" id="result">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub" id="resultSub"></div>
+    </div>
+  </div>
+
+  <div class="note">
+    · 주휴수당 = (1주 소정근로시간 ÷ 40) × 8 × 시급 (주 40시간 이상 근무자는 8시간분 고정)<br>
+    · 주 15시간 미만 근무자는 지급 대상이 아니에요.<br>
+    · 소정근로일에 결근이 있으면 그 주는 지급되지 않을 수 있어요. 실제 지급 여부는 근로계약서 및 근태 기록을 기준으로 확인해주세요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+
+document.getElementById('calcBtn').onclick = () => {
+  const wage = parseFloat(document.getElementById('wage').value);
+  const hours = parseFloat(document.getElementById('hours').value);
+  const perfect = document.getElementById('perfect').checked;
+  if (!wage || wage <= 0 || !hours || hours <= 0) { alert('시급과 근무시간을 입력해주세요.'); return; }
+
+  const result = document.getElementById('result');
+  const main = document.getElementById('resultMain');
+  const sub = document.getElementById('resultSub');
+
+  if (hours < 15) {
+    main.textContent = '0원';
+    main.style.color = '#dc2626';
+    sub.textContent = '주 15시간 미만 근무는 주휴수당 지급 대상이 아니에요.';
+  } else if (!perfect) {
+    main.textContent = '0원';
+    main.style.color = '#dc2626';
+    sub.textContent = '소정근로일 결근이 있으면 해당 주는 지급되지 않아요.';
+  } else {
+    const dailyHours = Math.min(hours, 40) / 40 * 8;
+    const pay = dailyHours * wage;
+    main.textContent = won(pay);
+    main.style.color = '#1d4ed8';
+    sub.textContent = `주휴시간 ${dailyHours.toFixed(1)}시간 기준 (주 1회 지급)`;
+  }
+  result.classList.add('show');
+};
+</script>
+</body>
+</html>

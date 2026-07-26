@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>강아지 고양이 나이 계산기 - 사람 나이로 환산</title>
+<meta name="description" content="우리 강아지, 고양이가 사람 나이로 몇 살인지 체급까지 반영해서 계산해드립니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>🐾 반려동물 나이 계산기</h1>
+  <p class="desc">1살=사람 15세, 2살=24세 기준으로 이후 체급별 증가폭을 반영합니다.</p>
+
+  <div class="card">
+    <label>종류</label>
+    <div class="radio-group">
+      <label><input type="radio" name="species" value="dog" checked><span>🐶 강아지</span></label>
+      <label><input type="radio" name="species" value="cat"><span>🐱 고양이</span></label>
+    </div>
+
+    <div id="sizeBox">
+      <label>체급 (몸무게 기준)</label>
+      <div class="radio-group">
+        <label><input type="radio" name="size" value="small" checked><span>소형견<br>~10kg</span></label>
+        <label><input type="radio" name="size" value="medium"><span>중형견<br>10~25kg</span></label>
+        <label><input type="radio" name="size" value="large"><span>대형견<br>25~45kg</span></label>
+        <label><input type="radio" name="size" value="giant"><span>초대형견<br>45kg~</span></label>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div>
+        <label for="ageYears">나이 (년)</label>
+        <input type="number" id="ageYears" min="0" placeholder="예: 3">
+      </div>
+      <div>
+        <label for="ageMonths">나이 (개월)</label>
+        <input type="number" id="ageMonths" min="0" max="11" placeholder="예: 6">
+      </div>
+    </div>
+
+    <button class="btn" id="calcBtn">계산하기</button>
+
+    <div class="result-box" id="result">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub">사람 나이로 환산 시</div>
+    </div>
+  </div>
+
+  <div class="note">
+    체급/견종/건강 상태에 따라 실제 노화 속도는 다를 수 있어 참고용으로만 이용해주세요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+document.querySelectorAll('input[name="species"]').forEach(r => {
+  r.onchange = () => {
+    document.getElementById('sizeBox').style.display =
+      document.querySelector('input[name="species"]:checked').value === 'dog' ? 'block' : 'none';
+  };
+});
+
+const DOG_INCREMENT = { small: 4, medium: 5, large: 6, giant: 7 };
+
+document.getElementById('calcBtn').onclick = () => {
+  const years = parseInt(document.getElementById('ageYears').value, 10) || 0;
+  const months = parseInt(document.getElementById('ageMonths').value, 10) || 0;
+  const age = years + months / 12;
+  if (age <= 0) { alert('나이를 입력해주세요.'); return; }
+
+  const species = document.querySelector('input[name="species"]:checked').value;
+  let humanAge;
+
+  if (age < 1) {
+    humanAge = age * 15;
+  } else if (age < 2) {
+    humanAge = 15 + (age - 1) * 9;
+  } else {
+    const increment = species === 'dog'
+      ? DOG_INCREMENT[document.querySelector('input[name="size"]:checked').value]
+      : 4;
+    humanAge = 24 + (age - 2) * increment;
+  }
+
+  document.getElementById('resultMain').textContent = `사람 나이 약 ${Math.round(humanAge)}세`;
+  document.getElementById('result').classList.add('show');
+};
+</script>
+</body>
+</html>

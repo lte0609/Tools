@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>연장 야간 휴일수당 계산기 - 통상임금 1.5배</title>
+<meta name="description" content="통상시급과 근무시간만 입력하면 연장·야간·휴일수당을 바로 계산해드립니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>🌙 연장·야간·휴일수당 계산기</h1>
+  <p class="desc">근로기준법 기준 통상임금 가산 수당을 계산합니다.</p>
+
+  <div class="card">
+    <label for="hourlyWage">통상시급 (원)</label>
+    <input type="number" id="hourlyWage" placeholder="예: 15000">
+
+    <label for="overtimeHours">연장근로시간 (시간)</label>
+    <input type="number" id="overtimeHours" placeholder="예: 10" value="0">
+
+    <label for="nightHours">야간근로시간 (22시~06시, 시간)</label>
+    <input type="number" id="nightHours" placeholder="예: 5" value="0">
+
+    <label for="holidayHours">휴일근로시간 (시간)</label>
+    <input type="number" id="holidayHours" placeholder="예: 8" value="0">
+
+    <button class="btn" id="calcBtn">계산하기</button>
+
+    <div class="result-box" id="result">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub">예상 가산수당 합계</div>
+      <table class="result-table">
+        <tr><th>연장수당 (×1.5)</th><td id="rOvertime"></td></tr>
+        <tr><th>야간수당 (×1.5)</th><td id="rNight"></td></tr>
+        <tr><th>휴일수당</th><td id="rHoliday"></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="note">
+    · 연장·야간근로: 통상시급 × 1.5배<br>
+    · 휴일근로: 8시간 이내는 × 1.5배, 8시간 초과분은 × 2배<br>
+    · 연장근로와 야간근로 시간이 겹치는 경우 실제로는 중복 가산(최대 2배)될 수 있어, 이 계산기는 각 항목을 독립적으로 계산한 참고용 수치입니다. 5인 미만 사업장은 가산수당 적용이 제외될 수 있어요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+
+document.getElementById('calcBtn').onclick = () => {
+  const wage = parseFloat(document.getElementById('hourlyWage').value);
+  const ot = parseFloat(document.getElementById('overtimeHours').value) || 0;
+  const night = parseFloat(document.getElementById('nightHours').value) || 0;
+  const holiday = parseFloat(document.getElementById('holidayHours').value) || 0;
+
+  if (!wage || wage <= 0) { alert('통상시급을 입력해주세요.'); return; }
+
+  const otPay = wage * 1.5 * ot;
+  const nightPay = wage * 1.5 * night;
+  const holidayBase = Math.min(holiday, 8);
+  const holidayExtra = Math.max(0, holiday - 8);
+  const holidayPay = wage * 1.5 * holidayBase + wage * 2 * holidayExtra;
+
+  const total = otPay + nightPay + holidayPay;
+
+  document.getElementById('resultMain').textContent = won(total);
+  document.getElementById('rOvertime').textContent = won(otPay);
+  document.getElementById('rNight').textContent = won(nightPay);
+  document.getElementById('rHoliday').textContent = won(holidayPay);
+  document.getElementById('result').classList.add('show');
+};
+</script>
+</body>
+</html>

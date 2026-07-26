@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>텍스트 파일 인코딩 변환기 - UTF-8 EUC-KR</title>
+<meta name="description" content="오래된 한글 파일(EUC-KR)을 UTF-8로, 또는 그 반대로 변환합니다. 서버 업로드 없이 브라우저에서 처리돼요.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>🔤 텍스트 인코딩 변환기</h1>
+  <p class="desc">오래된 한글 문서(EUC-KR)를 열면 깨질 때 쓰는 도구예요.</p>
+
+  <div class="card">
+    <label for="fileInput">텍스트 파일 선택 (.txt, .csv 등)</label>
+    <input type="file" id="fileInput" accept=".txt,.csv,.log,text/plain">
+
+    <div class="field-row">
+      <div>
+        <label for="srcEnc">원본 인코딩</label>
+        <select id="srcEnc">
+          <option value="euc-kr">EUC-KR (구 한글 윈도우 기본)</option>
+          <option value="utf-8">UTF-8</option>
+        </select>
+      </div>
+      <div>
+        <label for="dstEnc">변환할 인코딩</label>
+        <select id="dstEnc">
+          <option value="utf-8">UTF-8</option>
+          <option value="euc-kr">EUC-KR</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn" id="convertBtn" disabled>변환 & 다운로드</button>
+
+    <div class="result-box" id="result">
+      <div class="result-sub">미리보기 (앞부분)</div>
+      <div id="preview" style="white-space:pre-wrap; font-size:13px; background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px; max-height:200px; overflow:auto;"></div>
+    </div>
+  </div>
+
+  <div class="note">
+    EUC-KR 인코딩/디코딩은 표준 브라우저 기능이 아니라 별도 라이브러리(text-encoding polyfill)를 사용해요. 아주 큰 파일은 처리에 시간이 걸릴 수 있어요.
+  </div>
+</div>
+
+<script>
+  // 네이티브 TextEncoder/TextDecoder를 비활성화해서 폴리필이 EUC-KR까지 완전히 지원하도록 강제
+  window.TextEncoder = null;
+  window.TextDecoder = null;
+</script>
+<script src="https://cdn.jsdelivr.net/npm/text-encoding/lib/encoding-indexes.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/text-encoding/lib/encoding.js"></script>
+<script src="../shared/feedback.js"></script>
+<script>
+let fileBuffer = null;
+let fileName = 'converted';
+
+document.getElementById('fileInput').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  fileName = file.name.replace(/\.[^.]+$/, '');
+  fileBuffer = await file.arrayBuffer();
+  document.getElementById('convertBtn').disabled = false;
+};
+
+document.getElementById('convertBtn').onclick = () => {
+  if (!fileBuffer) return;
+  const srcEnc = document.getElementById('srcEnc').value;
+  const dstEnc = document.getElementById('dstEnc').value;
+
+  try {
+    const decoder = new TextDecoder(srcEnc);
+    const text = decoder.decode(fileBuffer);
+
+    let bytes, mime;
+    if (dstEnc === 'utf-8') {
+      bytes = new TextEncoder().encode(text);
+      mime = 'text/plain;charset=utf-8';
+    } else {
+      const encoder = new TextEncoder('euc-kr', { NONSTANDARD_allowLegacyEncoding: true });
+      bytes = encoder.encode(text);
+      mime = 'text/plain;charset=euc-kr';
+    }
+
+    document.getElementById('preview').textContent = text.slice(0, 500);
+    document.getElementById('result').classList.add('show');
+
+    const blob = new Blob([bytes], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${fileName}_${dstEnc}.txt`;
+    a.click();
+  } catch (err) {
+    alert('변환 중 오류가 발생했습니다: ' + err.message);
+  }
+};
+</script>
+</body>
+</html>

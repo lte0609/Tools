@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이미지 리사이즈 자르기 - 무료 온라인 도구</title>
+<meta name="description" content="이미지 크기를 조절하거나 원하는 영역만 잘라서 다운로드합니다. 서버 업로드 없이 브라우저에서 처리돼요.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>✂️ 이미지 리사이즈 · 자르기</h1>
+  <p class="desc">파일이 서버로 전송되지 않고 내 브라우저 안에서만 처리돼요.</p>
+
+  <div class="card">
+    <label for="fileInput">이미지 선택</label>
+    <input type="file" id="fileInput" accept="image/png, image/jpeg, image/webp">
+    <div id="origInfo" class="result-sub" style="margin:8px 0;"></div>
+
+    <div class="radio-group">
+      <label><input type="radio" name="mode" value="resize" checked><span>크기 조절</span></label>
+      <label><input type="radio" name="mode" value="crop"><span>가운데 자르기</span></label>
+    </div>
+
+    <div id="resizeBox">
+      <div class="field-row">
+        <div><label for="targetW">너비 (px)</label><input type="number" id="targetW" placeholder="예: 800"></div>
+        <div><label for="targetH">높이 (px)</label><input type="number" id="targetH" placeholder="예: 600"></div>
+      </div>
+      <label><input type="checkbox" id="lockRatio" checked style="width:auto; display:inline-block; margin-right:6px;">가로세로 비율 유지</label>
+    </div>
+
+    <div id="cropBox" style="display:none;">
+      <label for="cropRatio">자를 비율</label>
+      <select id="cropRatio">
+        <option value="1">정사각형 (1:1)</option>
+        <option value="1.777">와이드 (16:9)</option>
+        <option value="0.8">세로 (4:5)</option>
+      </select>
+    </div>
+
+    <button class="btn" id="processBtn" disabled style="margin-top:14px;">처리하기</button>
+
+    <div class="result-box" id="result">
+      <img id="preview" style="max-width:100%; border-radius:8px; margin-bottom:12px;">
+      <div class="result-sub" id="sizeInfo"></div>
+      <a id="downloadLink" class="btn" style="display:block; text-align:center; text-decoration:none; margin-top:10px;" download="edited.png">다운로드</a>
+    </div>
+  </div>
+
+  <div class="note">
+    큰 이미지일수록 처리에 시간이 조금 걸릴 수 있어요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+let loadedImage = null;
+let origW = 0, origH = 0;
+
+document.querySelectorAll('input[name="mode"]').forEach(r => {
+  r.onchange = () => {
+    const isResize = document.querySelector('input[name="mode"]:checked').value === 'resize';
+    document.getElementById('resizeBox').style.display = isResize ? 'block' : 'none';
+    document.getElementById('cropBox').style.display = isResize ? 'none' : 'block';
+  };
+});
+
+document.getElementById('fileInput').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    loadedImage = img;
+    origW = img.naturalWidth; origH = img.naturalHeight;
+    document.getElementById('origInfo').textContent = `원본 크기: ${origW} x ${origH}px`;
+    document.getElementById('targetW').value = origW;
+    document.getElementById('targetH').value = origH;
+    document.getElementById('processBtn').disabled = false;
+  };
+  img.src = URL.createObjectURL(file);
+};
+
+document.getElementById('targetW').oninput = () => {
+  if (!document.getElementById('lockRatio').checked || !loadedImage) return;
+  document.getElementById('targetH').value = Math.round(document.getElementById('targetW').value * (origH / origW));
+};
+document.getElementById('targetH').oninput = () => {
+  if (!document.getElementById('lockRatio').checked || !loadedImage) return;
+  document.getElementById('targetW').value = Math.round(document.getElementById('targetH').value * (origW / origH));
+};
+
+document.getElementById('processBtn').onclick = () => {
+  if (!loadedImage) return;
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+
+  if (mode === 'resize') {
+    const w = parseInt(document.getElementById('targetW').value, 10);
+    const h = parseInt(document.getElementById('targetH').value, 10);
+    if (!w || !h) { alert('너비/높이를 입력해주세요.'); return; }
+    canvas.width = w; canvas.height = h;
+    ctx.drawImage(loadedImage, 0, 0, w, h);
+  } else {
+    const ratio = parseFloat(document.getElementById('cropRatio').value);
+    let cw = origW, ch = origW / ratio;
+    if (ch > origH) { ch = origH; cw = origH * ratio; }
+    const sx = (origW - cw) / 2;
+    const sy = (origH - ch) / 2;
+    canvas.width = Math.round(cw); canvas.height = Math.round(ch);
+    ctx.drawImage(loadedImage, sx, sy, cw, ch, 0, 0, cw, ch);
+  }
+
+  const url = canvas.toDataURL('image/png');
+  document.getElementById('preview').src = url;
+  document.getElementById('sizeInfo').textContent = `결과 크기: ${canvas.width} x ${canvas.height}px`;
+  document.getElementById('downloadLink').href = url;
+  document.getElementById('result').classList.add('show');
+};
+</script>
+</body>
+</html>

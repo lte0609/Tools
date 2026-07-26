@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>예적금 이자 계산기 - 단리 복리 만기 수령액</title>
+<meta name="description" content="예금(거치식)과 적금(매월납입)의 단리/복리 만기 수령액을 바로 계산해드립니다.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="../index.html">🧮 생활 계산기</a>
+  <a class="back" href="../index.html">← 전체 도구</a>
+</header>
+
+<div class="wrap">
+  <h1>🏦 예적금 이자 계산기</h1>
+  <p class="desc">세전 기준 만기 수령액을 계산합니다.</p>
+
+  <div class="card">
+    <div class="radio-group">
+      <label><input type="radio" name="type" value="deposit" checked><span>예금 (목돈 거치)</span></label>
+      <label><input type="radio" name="type" value="savings"><span>적금 (매월 납입)</span></label>
+    </div>
+    <div class="radio-group">
+      <label><input type="radio" name="method" value="simple" checked><span>단리</span></label>
+      <label><input type="radio" name="method" value="compound"><span>복리 (월복리)</span></label>
+    </div>
+
+    <label id="amountLabel" for="amount">예치금 (원)</label>
+    <input type="number" id="amount" placeholder="예: 10000000">
+
+    <div class="field-row">
+      <div><label for="rate">연이율 (%)</label><input type="number" id="rate" step="0.01" placeholder="예: 3.5"></div>
+      <div><label for="months">기간 (개월)</label><input type="number" id="months" placeholder="예: 12"></div>
+    </div>
+
+    <button class="btn" id="calcBtn">계산하기</button>
+
+    <div class="result-box" id="result">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub" id="resultSub"></div>
+      <table class="result-table">
+        <tr><th>원금(납입 총액)</th><td id="rPrincipal"></td></tr>
+        <tr><th>세전 이자</th><td id="rInterest"></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="note">
+    실제 수령액은 이자소득세(15.4%) 등이 원천징수된 금액이라 여기 나온 세전 금액보다 적을 수 있어요.
+  </div>
+</div>
+
+<script src="../shared/feedback.js"></script>
+<script>
+document.querySelectorAll('input[name="type"]').forEach(r => {
+  r.onchange = () => {
+    document.getElementById('amountLabel').textContent =
+      document.querySelector('input[name="type"]:checked').value === 'deposit' ? '예치금 (원)' : '매월 납입액 (원)';
+  };
+});
+
+function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+
+document.getElementById('calcBtn').onclick = () => {
+  const type = document.querySelector('input[name="type"]:checked').value;
+  const method = document.querySelector('input[name="method"]:checked').value;
+  const amount = parseFloat(document.getElementById('amount').value);
+  const rate = parseFloat(document.getElementById('rate').value) / 100;
+  const n = parseInt(document.getElementById('months').value, 10);
+
+  if (!amount || amount <= 0 || isNaN(rate) || rate < 0 || !n || n <= 0) {
+    alert('금액, 이율, 기간을 올바르게 입력해주세요.');
+    return;
+  }
+  const r = rate / 12;
+  let principal, interest, maturity;
+
+  if (type === 'deposit') {
+    principal = amount;
+    if (method === 'simple') {
+      interest = amount * rate * (n / 12);
+    } else {
+      interest = amount * (Math.pow(1 + r, n) - 1);
+    }
+  } else {
+    principal = amount * n;
+    if (method === 'simple') {
+      interest = amount * rate * n * (n + 1) / 2 / 12;
+    } else {
+      interest = r === 0 ? 0 : amount * ((Math.pow(1 + r, n) - 1) / r);
+    }
+  }
+  maturity = principal + interest;
+
+  document.getElementById('resultMain').textContent = won(maturity);
+  document.getElementById('resultSub').textContent = '세전 만기 수령액';
+  document.getElementById('rPrincipal').textContent = won(principal);
+  document.getElementById('rInterest').textContent = won(interest);
+  document.getElementById('result').classList.add('show');
+};
+</script>
+</body>
+</html>
